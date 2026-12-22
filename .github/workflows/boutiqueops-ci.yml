@@ -1,0 +1,26 @@
+name: BoutiqueOps CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  validate-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate products.json
+        run: |
+          node -e "JSON.parse(require('fs').readFileSync('src/productcatalogservice/products.json','utf8')); console.log('products.json is valid')"
+
+      - name: Build frontend Docker image
+        run: |
+          docker build -t frontend:boutiqueops-ci -f src/frontend/Dockerfile src/frontend
+
+      - name: Build productcatalogservice Docker image
+        run: |
+          docker build -t productcatalogservice:boutiqueops-ci -f src/productcatalogservice/Dockerfile src/productcatalogservice
