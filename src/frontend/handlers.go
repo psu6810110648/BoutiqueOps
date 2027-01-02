@@ -633,3 +633,46 @@ func stringinSlice(slice []string, val string) bool {
 	}
 	return false
 }
+
+func (fe *frontendServer) loginHandler(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		if err := templates.ExecuteTemplate(w, "login", map[string]interface{}{
+			"show_currency":   false,
+			"platform_css":    plat.css,
+			"platform_name":   plat.provider,
+			"is_cymbal_brand": isCymbalBrand,
+		}); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+		}
+		return
+	}
+
+	email := strings.TrimSpace(r.FormValue("email"))
+	password := strings.TrimSpace(r.FormValue("password"))
+	if email == "" || len(password) < 4 {
+		w.WriteHeader(http.StatusUnauthorized)
+		_ = templates.ExecuteTemplate(w, "login", map[string]interface{}{
+			"error": "กรุณากรอกอีเมลและรหัสผ่าน (อย่างน้อย 4 ตัวอักษร)",
+		})
+		return
+	}
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "boutiqueops_user",
+		Value:    email,
+		Path:     "/",
+		HttpOnly: true,
+		MaxAge:   3600 * 24,
+	})
+	http.Redirect(w, r, "/", http.StatusFound)
+}
+
+func (fe *frontendServer) logoutHandler(w http.ResponseWriter, r *http.Request) {
+	http.SetCookie(w, &http.Cookie{
+		Name:   "boutiqueops_user",
+		Value:  "",
+		Path:   "/",
+		MaxAge: -1,
+	})
+	http.Redirect(w, r, "/login", http.StatusFound)
+}
